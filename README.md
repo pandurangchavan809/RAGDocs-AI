@@ -133,7 +133,7 @@ The app uses the first of these that is set:
 
 The app creates missing tables at startup. `python import_mysql_schema.py` is an optional way to do this manually, and `mysql_schema.sql` targets a database named `defaultdb`.
 
-If a configured MySQL server is unreachable, the backend won't start. For local work, either bring the server back or set `DATABASE_URL` to a SQLite path.
+If a configured MySQL server is unreachable, the backend still starts and the demo account works, because it uses its own SQLite file at `backend/storage/demo.db`. Other accounts get a 503 error until the server is back. For local work, you can set `DATABASE_URL` to a SQLite path.
 
 Files in `backend/storage/` are organised by user id. Before switching to a different database, move those folders aside, or a new user with the same id could search an old user's documents.
 

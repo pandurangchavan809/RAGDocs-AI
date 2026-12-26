@@ -73,8 +73,10 @@ def build_engine_options():
 
     if database_uri.startswith("mysql+pymysql://"):
         options["pool_timeout"] = get_env_int("DB_POOL_TIMEOUT_SECONDS", 30)
+        # Fail fast when the MySQL server is down instead of holding up startup.
+        options["connect_args"] = {"connect_timeout": 5}
         if os.getenv("MYSQL_SSL_MODE", "").strip().upper() == "REQUIRED":
-            options["connect_args"] = {"ssl": {}}
+            options["connect_args"]["ssl"] = {}
 
     return options
 
@@ -82,6 +84,8 @@ def build_engine_options():
 class Config:
     SQLALCHEMY_DATABASE_URI = build_database_uri()
     SQLALCHEMY_ENGINE_OPTIONS = build_engine_options()
+    # The demo account lives in its own local file, so it works without MySQL.
+    SQLALCHEMY_BINDS = {"demo": f"sqlite:///{BASE_DIR / 'storage' / 'demo.db'}"}
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-this-secret")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)

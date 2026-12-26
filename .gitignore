@@ -12,6 +12,7 @@ venv/
 *.crt
 *.key
 backend/ragdocs.db
+backend/storage/demo.db
 backend/storage/chroma/
 backend/storage/uploads/
 backend/storage/sqlite_archive/

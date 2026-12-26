@@ -37,7 +37,7 @@ Why there are three kinds of storage:
 4. The frontend saves both tokens and the user in `localStorage`, and `setAuthToken` adds `Authorization: Bearer <access token>` to every Axios request.
 5. Protected routes use `@jwt_required()` and read the user id from the token, never from the request body. A user can't ask for another user's data by changing a parameter.
 
-**Demo account:** at startup, `ensure_demo_user` creates `user@email.com` if it doesn't exist, and never changes an existing account. The login page has a button that logs in with these credentials directly. It uses the normal login route, with no special access.
+**Demo account:** the login route checks for the fixed `user@email.com` credentials before it queries the database. The demo account's documents and chats are stored in a local SQLite file, `storage/demo.db`, so it works even when MySQL is down. The login page has a button that logs in with these credentials directly.
 
 **Automatic renewal:**
 
@@ -223,7 +223,7 @@ The package separates HTTP handling (`routes/`) from the logic (`services/`). Ro
 
 **`demo_service.py`: public demo account**
 
-`ensure_demo_user` creates the demo account once. If two server workers start together, the unique email rule stops a duplicate, and the second worker carries on.
+`is_demo_login` checks the fixed demo credentials without a database, and `create_demo_tables` prepares `storage/demo.db` at startup. `RoutedSession` in `extensions.py` sends the demo account's queries to that file and everyone else's to the main database.
 
 **`gemini_service.py`: Gemini setup**
 

@@ -7,11 +7,23 @@ from flask_jwt_extended import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from ..extensions import db
+from ..extensions import db, is_demo_request
 from ..models import User
+from ..services.demo_service import DEMO_USER, is_demo_login
 from ..utils.responses import error_response
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def login_response(user):
+    identity = str(user["id"])
+    return jsonify(
+        {
+            "token": create_access_token(identity=identity),
+            "refresh_token": create_refresh_token(identity=identity),
+            "user": user,
+        }
+    )
 
 
 @auth_bp.post("/auth/register")
@@ -52,22 +64,22 @@ def login():
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 
+    if is_demo_login(email, password):
+        return login_response(DEMO_USER)
+
     user = User.query.filter_by(email=email).first()
     if not user or not check_password_hash(user.password_hash, password):
         return error_response("Invalid email or password.", 401)
 
-    return jsonify(
-        {
-            "token": create_access_token(identity=str(user.id)),
-            "refresh_token": create_refresh_token(identity=str(user.id)),
-            "user": {"id": user.id, "name": user.name, "email": user.email},
-        }
-    )
+    return login_response({"id": user.id, "name": user.name, "email": user.email})
 
 
 @auth_bp.post("/auth/refresh")
 @jwt_required(refresh=True)
 def refresh():
+    if is_demo_request():
+        return jsonify({"token": create_access_token(identity=get_jwt_identity())})
+
     user = db.session.get(User, int(get_jwt_identity()))
     if not user:
         return error_response("This account no longer exists.", 401)

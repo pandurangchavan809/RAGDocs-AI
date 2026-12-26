@@ -1,11 +1,12 @@
 from flask import Flask
 from flask_cors import CORS
+from sqlalchemy.exc import OperationalError
 
 from .config import Config
 from .errors import register_error_handlers
 from .extensions import db, jwt
 from .routes import register_blueprints
-from .services.demo_service import ensure_demo_user
+from .services.demo_service import create_demo_tables
 
 
 def create_app():
@@ -30,7 +31,11 @@ def create_app():
     register_blueprints(app)
 
     with app.app_context():
-        db.create_all()
-        ensure_demo_user()
+        create_demo_tables()
+        try:
+            db.create_all(bind_key=None)
+        except OperationalError as exc:
+            # Keep serving the demo account. Other accounts get a 503 until it is back.
+            app.logger.warning("Main database unavailable: %s", exc.orig)
 
     return app
